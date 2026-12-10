@@ -10,6 +10,7 @@ import struct
 import ftplib
 import logging
 import threading
+import shlex
 import subprocess
 from collections import deque
 from dataclasses import dataclass, field
@@ -21,6 +22,7 @@ import httpx
 import paramiko
 import socks
 import urllib3
+from validators import check_job_config, valid_host, valid_port, valid_username
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 logging.getLogger('paramiko.transport').setLevel(logging.WARNING)
@@ -48,7 +50,7 @@ REALWORLD_PROFILES = {
                 'dscp': 'AF21'}},
             {'protocol': 'ext_https', 'flow_id': 'rw', 'config': {
                 'browser_mode': True, 'interval': 5, 'ignore_ssl': True,
-                'urls': 'https://www.google.com\nhttps://www.microsoft.com\nhttps://www.github.com\nhttps://www.wikipedia.org',
+                'urls': 'https://www.salesforce.com\nhttps://www.office.com\nhttps://www.dropbox.com\nhttps://slack.com\nhttps://zoom.us',
                 'dscp': 'AF21'}},
             {'protocol': 'http_plain', 'flow_id': 'rw', 'config': {
                 'browser_mode': True, 'interval': 5,
@@ -71,7 +73,7 @@ REALWORLD_PROFILES = {
                 'dscp': 'AF21'}},
             {'protocol': 'ext_https', 'flow_id': 'rw', 'config': {
                 'browser_mode': True, 'interval': 5, 'ignore_ssl': True,
-                'urls': 'https://www.google.com\nhttps://www.microsoft.com\nhttps://www.github.com\nhttps://www.amazon.com',
+                'urls': 'https://www.salesforce.com\nhttps://www.office.com\nhttps://www.dropbox.com\nhttps://slack.com\nhttps://zoom.us',
                 'dscp': 'AF21'}},
             {'protocol': 'dns', 'flow_id': 'rw', 'config': {
                 'interval': 0.3, 'dscp': 'CS6',
@@ -94,7 +96,7 @@ REALWORLD_PROFILES = {
                 'dscp': 'AF21'}},
             {'protocol': 'ext_https', 'flow_id': 'rw', 'config': {
                 'browser_mode': True, 'interval': 4, 'ignore_ssl': True,
-                'urls': 'https://www.google.com\nhttps://www.microsoft.com\nhttps://www.github.com\nhttps://www.wikipedia.org\nhttps://www.amazon.com',
+                'urls': 'https://www.salesforce.com\nhttps://www.office.com\nhttps://www.dropbox.com\nhttps://slack.com\nhttps://zoom.us',
                 'dscp': 'AF21'}},
             {'protocol': 'http_plain', 'flow_id': 'rw', 'config': {
                 'browser_mode': True, 'interval': 5,
@@ -270,6 +272,9 @@ class TrafficEngine:
         return result
 
     def start_job(self, protocol, config):
+        err = check_job_config(config)
+        if err:
+            return False, err
         # Support flow IDs: "http_2" → handler "_run_http", job key "http_2"
         flow_id = config.pop('flow_id', None)
         job_key = f"{protocol}_{flow_id}" if flow_id else protocol
@@ -878,6 +883,9 @@ class TrafficEngine:
         username = cfg.get('username', 'testuser')
         password = cfg.get('password', 'testpass')
         command = cfg.get('command', 'uptime')
+        if not valid_host(host) or not valid_username(username):
+            job.log("SSH aborted: invalid host or username")
+            return
         interval, burst_count, burst_pause = self._get_timing(cfg)
         dscp = cfg.get('dscp', 'BE')
         tos = _dscp_to_tos(dscp)
@@ -904,14 +912,13 @@ class TrafficEngine:
         if proxy_cfg and proxy_cfg.get('enabled') and proxy_cfg.get('host'):
             p_host = proxy_cfg['host']
             p_port = proxy_cfg.get('port', 1080)
-            if proxy_cfg.get('type') == 'socks5':
-                # Use nc with SOCKS5 proxy (netcat-openbsd supports -X 5 -x)
-                proxy_cmd = f"nc -X 5 -x {p_host}:{p_port} %h %p"
-                ssh_opts.extend(['-o', f'ProxyCommand={proxy_cmd}'])
-            else:
-                # HTTP CONNECT proxy
-                proxy_cmd = f"nc -X connect -x {p_host}:{p_port} %h %p"
-                ssh_opts.extend(['-o', f'ProxyCommand={proxy_cmd}'])
+            if not valid_host(p_host) or not valid_port(p_port):
+                job.log("SSH aborted: invalid proxy host/port")
+                return
+            # ssh runs ProxyCommand through /bin/sh -c, so every token is validated and quoted
+            proxy_type = 'connect' if proxy_cfg.get('type') != 'socks5' else '5'
+            proxy_cmd = f"nc -X {proxy_type} -x {shlex.quote(f'{p_host}:{int(p_port)}')} %h %p"
+            ssh_opts.extend(['-o', f'ProxyCommand={proxy_cmd}'])
 
         while not job.should_stop():
             for _ in range(burst_count):
@@ -921,7 +928,7 @@ class TrafficEngine:
                     # Run command with a brief sleep to keep the session visible
                     session_cmd = f"{command}; sleep 2"
                     cmd = ['sshpass', '-p', password, 'ssh'] + ssh_opts + [
-                        f'{username}@{host}', session_cmd
+                        '--', f'{username}@{host}', session_cmd
                     ]
                     result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
                     out = result.stdout.strip()
@@ -951,7 +958,7 @@ class TrafficEngine:
     def _run_ext_https(self, job: TrafficJob):
         cfg = job.config
         # Support multi-URL: 'urls' textarea (newline/comma separated) or legacy 'url' field
-        raw = cfg.get('urls', cfg.get('url', 'https://www.google.com'))
+        raw = cfg.get('urls', cfg.get('url', 'https://www.salesforce.com\nhttps://www.office.com\nhttps://www.dropbox.com\nhttps://slack.com\nhttps://zoom.us'))
         urls = [u.strip() for u in raw.replace(',', '\n').split('\n') if u.strip()]
         if cfg.get('browser_mode') and urls:
             return self._run_browser_mode(job, urls, ignore_ssl=cfg.get('ignore_ssl', False))

@@ -1,17 +1,20 @@
 """Vortex Client — Flask Web UI + REST API."""
 import os
+import hmac
+import secrets
 import time
 import socket
 import logging
 import threading
 import subprocess
-from flask import Flask, render_template, jsonify, request, send_file
+from flask import Flask, render_template, jsonify, request, send_file, Response
 from werkzeug.utils import secure_filename
 
 from traffic_engine import TrafficEngine, REALWORLD_PROFILES
 from security_engine import SecurityTestEngine, CustomPatternStore
 import network_shaper
 from router_shaper import router_manager
+from validators import valid_host, valid_port
 
 logging.basicConfig(level=logging.INFO,
                     format='%(asctime)s %(name)s %(levelname)s %(message)s')
@@ -21,7 +24,31 @@ engine = TrafficEngine()
 custom_pattern_store = CustomPatternStore()
 security_engine = SecurityTestEngine(custom_store=custom_pattern_store)
 
-SERVER_HOST = os.environ.get('SERVER_HOST', 'server')
+SERVER_HOST = os.environ.get('SERVER_HOST', '').strip()
+STANDALONE = not SERVER_HOST
+
+# ─── Authentication ──────────────────────────────────────
+# The API drives privileged network tooling, so every route requires HTTP Basic auth.
+# Set VORTEX_PASSWORD (user: VORTEX_USER, default "vortex"); if unset a random one is
+# generated and logged at startup.
+AUTH_USER = os.environ.get('VORTEX_USER', 'vortex')
+AUTH_PASSWORD = os.environ.get('VORTEX_PASSWORD', '')
+if not AUTH_PASSWORD:
+    AUTH_PASSWORD = secrets.token_urlsafe(16)
+    logging.getLogger('vortex.auth').warning(
+        "VORTEX_PASSWORD not set — generated credentials: %s / %s", AUTH_USER, AUTH_PASSWORD)
+
+
+@app.before_request
+def _require_auth():
+    a = request.authorization
+    if a and a.type == 'basic' and a.password is not None \
+            and hmac.compare_digest((a.username or '').encode(), AUTH_USER.encode()) \
+            and hmac.compare_digest(a.password.encode(), AUTH_PASSWORD.encode()):
+        return None
+    return Response('Authentication required', 401,
+                    {'WWW-Authenticate': 'Basic realm="Vortex"'})
+
 
 # Global proxy configuration
 _proxy_config = {
@@ -41,12 +68,12 @@ def _get_json():
 
 @app.route('/')
 def dashboard():
-    return render_template('dashboard.html', server_host=SERVER_HOST)
+    return render_template('dashboard.html', server_host=SERVER_HOST, standalone=STANDALONE)
 
 
 @app.route('/api/server_host')
 def get_server_host():
-    return jsonify({"server_host": SERVER_HOST})
+    return jsonify({"server_host": SERVER_HOST, "standalone": STANDALONE})
 
 
 @app.route('/api/status')
@@ -75,7 +102,7 @@ def start_traffic():
                 'enabled': True,
                 'type': config.pop('proxy_type', 'http'),
                 'host': custom_host,
-                'port': int(config.pop('proxy_port', 8080)),
+                'port': config.pop('proxy_port', 8080),
                 'username': config.pop('proxy_user', ''),
                 'password': config.pop('proxy_pass', ''),
             }
@@ -161,13 +188,14 @@ def realworld_start():
         config = dict(proto_def['config'])
         config['flow_id'] = proto_def.get('flow_id', 'rw')
         config['duration'] = duration
-        # Set default host/url
-        if proto_def['protocol'] == 'https' and 'url' not in config:
-            config['url'] = f'https://{SERVER_HOST}/'
-        elif proto_def['protocol'] == 'http_plain':
-            config.setdefault('host', SERVER_HOST)
-        elif proto_def['protocol'] not in ('ext_https',):
-            config.setdefault('host', SERVER_HOST)
+        # Set default host/url (only when server is configured)
+        if SERVER_HOST:
+            if proto_def['protocol'] == 'https' and 'url' not in config:
+                config['url'] = f'https://{SERVER_HOST}/'
+            elif proto_def['protocol'] == 'http_plain':
+                config.setdefault('host', SERVER_HOST)
+            elif proto_def['protocol'] not in ('ext_https',):
+                config.setdefault('host', SERVER_HOST)
         # Apply global proxy if enabled
         if _proxy_config.get('enabled') and _proxy_config.get('host'):
             config['_proxy'] = dict(_proxy_config)
@@ -330,10 +358,18 @@ def proxy_config():
     if request.method == 'GET':
         return jsonify(_proxy_config)
     data = _get_json()
+    host = data.get('host', '')
+    port = data.get('port', 8080)
+    if host and not valid_host(host):
+        return jsonify({"ok": False, "message": "Invalid proxy host"}), 400
+    if not valid_port(port):
+        return jsonify({"ok": False, "message": "Invalid proxy port"}), 400
+    if data.get('type', 'http') not in ('http', 'socks5'):
+        return jsonify({"ok": False, "message": "Invalid proxy type"}), 400
     _proxy_config['enabled'] = bool(data.get('enabled', False))
     _proxy_config['type'] = data.get('type', 'http')
-    _proxy_config['host'] = data.get('host', '')
-    _proxy_config['port'] = int(data.get('port', 8080))
+    _proxy_config['host'] = host
+    _proxy_config['port'] = int(port)
     _proxy_config['username'] = data.get('username', '')
     _proxy_config['password'] = data.get('password', '')
     return jsonify({"ok": True, "message": "Proxy config updated", "config": _proxy_config})
@@ -352,6 +388,8 @@ def proxy_test():
 
     if not host:
         return jsonify({"ok": False, "message": "Proxy host not configured"}), 400
+    if not valid_host(host) or not valid_port(port):
+        return jsonify({"ok": False, "message": "Invalid proxy host/port"}), 400
 
     auth = f"{username}:{password}@" if username else ""
     if ptype == 'socks5':
@@ -490,29 +528,29 @@ def _run_traceroute(dest, extra_args=None):
 
 def _get_dest_for_proto(proto_key, job_config):
     """Extract destination host from a running job's config."""
+    fallback = SERVER_HOST or ''
     tc = PROTO_TRACEROUTE.get(proto_key, {})
     host_key = tc.get('host_key', 'host')
 
     if host_key == 'url':
         url = job_config.get('url', '')
-        # Extract hostname from URL
         try:
             from urllib.parse import urlparse
-            return urlparse(url).hostname or SERVER_HOST
+            return urlparse(url).hostname or fallback
         except Exception:
-            return SERVER_HOST
+            return fallback
     elif host_key == 'urls':
         raw = job_config.get('urls', job_config.get('url', ''))
         urls = [u.strip() for u in raw.replace(',', '\n').split('\n') if u.strip()]
         if urls:
             try:
                 from urllib.parse import urlparse
-                return urlparse(urls[0]).hostname or SERVER_HOST
+                return urlparse(urls[0]).hostname or fallback
             except Exception:
-                return SERVER_HOST
-        return SERVER_HOST
+                return fallback
+        return fallback
     else:
-        return job_config.get('host', SERVER_HOST)
+        return job_config.get('host', fallback)
 
 
 @app.route('/api/topology')
@@ -521,7 +559,9 @@ def topology():
     client_ip = '--'
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect((SERVER_HOST, 80))
+        # Use SERVER_HOST if configured, otherwise detect via public DNS
+        target = SERVER_HOST if SERVER_HOST else '8.8.8.8'
+        s.connect((target, 80))
         client_ip = s.getsockname()[0]
         s.close()
     except Exception:
@@ -561,6 +601,40 @@ def topology():
         tc = PROTO_TRACEROUTE.get(proto_key)
         if not tc:
             return None
+
+        # ext_https: expand each URL into its own path entry
+        if tc.get('host_key') == 'urls':
+            from urllib.parse import urlparse
+            raw = agg['config'].get('urls', agg['config'].get('url', ''))
+            urls = [u.strip() for u in raw.replace(',', '\n').split('\n') if u.strip()]
+            if not urls:
+                return None
+            results = []
+            per_url_stats = {k: v // max(len(urls), 1) for k, v in agg['stats'].items()}
+            for i, url in enumerate(urls):
+                try:
+                    dest = urlparse(url).hostname or url
+                except Exception:
+                    dest = url
+                ck = proto_key + ':' + dest
+                cached = _topo_path_cache.get(ck)
+                if cached and now - cached['time'] <= _TOPO_CACHE_TTL:
+                    proto_hops = cached['hops']
+                else:
+                    args = tc['args'] if tc['args'] else []
+                    proto_hops = _run_traceroute(dest, args)
+                    _topo_path_cache[ck] = {'hops': proto_hops, 'time': now}
+                results.append({
+                    'key': proto_key + '_' + str(i),
+                    'label': dest,
+                    'dest': dest,
+                    'port': tc['port'],
+                    'hops': proto_hops,
+                    'running': agg['running'],
+                    'stats': per_url_stats,
+                })
+            return results
+
         dest = _get_dest_for_proto(proto_key, agg['config'])
         ck = proto_key + ':' + dest
         cached = _topo_path_cache.get(ck)
@@ -588,7 +662,11 @@ def topology():
             for fut in concurrent.futures.as_completed(futures):
                 result = fut.result()
                 if result:
-                    paths[result['key']] = result
+                    if isinstance(result, list):
+                        for r in result:
+                            paths[r['key']] = r
+                    else:
+                        paths[result['key']] = result
 
     # Routers for impairment overlay
     routers = router_manager.list_routers()
@@ -596,6 +674,7 @@ def topology():
     return jsonify({
         'client_ip': client_ip,
         'server_host': SERVER_HOST,
+        'standalone': STANDALONE,
         'paths': paths,
         'routers': routers,
     })
@@ -697,6 +776,8 @@ def security_catalog():
 
 @app.route('/api/security/start', methods=['POST'])
 def security_start():
+    if STANDALONE:
+        return jsonify({"ok": False, "message": "Security testing requires Vortex Server. Set SERVER_HOST to enable."}), 400
     data = _get_json()
     test_ids = data.get('tests', [])
     config = data.get('config', {})

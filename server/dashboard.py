@@ -67,11 +67,22 @@ DASHBOARD_HTML = r"""
             background: var(--bg-primary); color: var(--text-primary); min-height: 100vh;
         }
         .header {
-            background: linear-gradient(135deg, #1a2a44, #243b5c);
-            padding: 14px 24px; border-bottom: 2px solid var(--accent);
+            background: linear-gradient(135deg, #0f1b2d, #1a2a44 40%, #1e3a5f);
+            padding: 18px 28px; border-bottom: 3px solid var(--accent);
             display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
         }
-        .header h1 { font-size: 18px; font-weight: 600; color: #ffffff; }
+        .header-brand { display: flex; align-items: center; gap: 14px; }
+        .header-logo {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-teal));
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: 800; color: #fff;
+            box-shadow: 0 2px 8px rgba(0,102,204,0.3);
+        }
+        .header-text h1 { font-size: 22px; font-weight: 700; color: #ffffff; letter-spacing: -0.3px; }
+        .header-text .subtitle { font-size: 11px; color: rgba(255,255,255,0.55); font-weight: 400; margin-top: 2px; letter-spacing: 0.5px; }
         .header .status { font-size: 11px; color: var(--text-secondary); }
 
         /* Tabs */
@@ -99,34 +110,38 @@ DASHBOARD_HTML = r"""
         .tab-content.active { display: block; }
 
         .container {
-            max-width: 1200px; margin: 0 auto; padding: 16px;
-            display: flex; flex-direction: column; gap: 12px;
+            max-width: 1280px; margin: 0 auto; padding: 20px 24px;
+            display: flex; flex-direction: column; gap: 16px;
         }
         .card {
             background: var(--bg-card); border: 1px solid var(--border);
-            border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.02);
+            transition: box-shadow 0.2s;
         }
+        .card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.09), 0 0 0 1px rgba(0,0,0,0.03); }
         .card-header {
-            padding: 10px 14px; background: var(--bg-card-header);
-            font-weight: 600; font-size: 13px; color: var(--text-primary);
+            padding: 12px 16px; background: var(--bg-card-header);
+            font-weight: 600; font-size: 14px; color: var(--text-primary);
             display: flex; align-items: center; justify-content: space-between;
             border-bottom: 1px solid var(--border);
-            cursor: pointer; user-select: none;
+            cursor: pointer; user-select: none; transition: background 0.15s;
         }
         .card-header:hover { background: var(--bg-hover); }
-        .card-body { padding: 12px; }
+        .card-body { padding: 14px; }
         .card-body.collapsed { display: none; }
-        .chevron { font-size: 10px; color: var(--text-secondary); transition: transform 0.2s; margin-left: 8px; }
+        .chevron { font-size: 11px; color: var(--text-secondary); transition: transform 0.25s ease; margin-left: 8px; }
         .chevron.collapsed { transform: rotate(-90deg); }
 
         /* Stats */
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
         .stat-box {
             background: var(--bg-sub); border: 1px solid var(--border);
-            border-radius: 6px; padding: 10px; text-align: center;
+            border-radius: 8px; padding: 14px 12px; text-align: center;
+            transition: transform 0.15s, box-shadow 0.15s;
         }
-        .stat-label { font-size: 10px; color: var(--text-secondary); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .stat-value { font-size: 16px; font-weight: 700; color: var(--accent); }
+        .stat-box:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .stat-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 500; }
+        .stat-value { font-size: 22px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
         .stat-value.client-val { color: var(--accent-teal); }
 
         /* Services grid */
@@ -141,8 +156,8 @@ DASHBOARD_HTML = r"""
             display: flex; align-items: center; justify-content: space-between;
             margin-bottom: 6px;
         }
-        .service-name { font-weight: 600; font-size: 13px; color: var(--accent); text-transform: uppercase; }
-        .service-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+        .service-name { font-weight: 600; font-size: 14px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.3px; }
+        .service-badge { font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: 500; }
         .service-badge.active { background: #e6f4ee; color: var(--accent-teal); }
         .service-badge.idle { background: var(--bg-hover); color: var(--text-secondary); }
         .service-stat {
@@ -165,24 +180,25 @@ DASHBOARD_HTML = r"""
 
         /* Protocol cards (client tabs) */
         .protocol-grid {
-            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px;
         }
         .proto-card {
             background: var(--bg-sub); border: 1px solid var(--border);
-            border-radius: 6px; padding: 10px; transition: border-color 0.15s;
+            border-radius: 8px; padding: 12px; transition: border-color 0.15s, box-shadow 0.15s;
         }
-        .proto-card.running { border-color: var(--accent-teal); border-width: 2px; }
+        .proto-card:hover { box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
+        .proto-card.running { border-color: var(--accent-teal); border-width: 2px; box-shadow: 0 0 0 3px rgba(0,166,126,0.08); }
         .proto-header {
             display: flex; align-items: center; justify-content: space-between;
             cursor: pointer; user-select: none;
         }
         .proto-select { display: flex; align-items: center; gap: 8px; }
         .proto-checkbox { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
-        .proto-name { font-weight: 600; font-size: 13px; text-transform: uppercase; color: var(--text-primary); }
+        .proto-name { font-weight: 600; font-size: 14px; text-transform: uppercase; color: var(--text-primary); letter-spacing: 0.3px; }
         .proto-header-right { display: flex; align-items: center; gap: 6px; }
-        .proto-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; background: var(--bg-hover); color: var(--text-secondary); }
-        .proto-badge.running { background: #e6f4ee; color: var(--accent-teal); }
-        .proto-badge.countdown { background: #e8f0fe; color: var(--accent); font-variant-numeric: tabular-nums; }
+        .proto-badge { font-size: 11px; padding: 3px 10px; border-radius: 10px; background: var(--bg-hover); color: var(--text-secondary); font-weight: 500; }
+        .proto-badge.running { background: #e6f4ee; color: var(--accent-teal); font-weight: 600; }
+        .proto-badge.countdown { background: #e8f0fe; color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 600; }
         .proto-details { margin-top: 10px; }
         .proto-fields { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
         .field-row { display: flex; align-items: center; gap: 8px; }
@@ -201,29 +217,29 @@ DASHBOARD_HTML = r"""
 
         /* Buttons */
         .btn {
-            padding: 5px 12px; border: none; border-radius: 4px;
-            cursor: pointer; font-size: 11px; font-weight: 500;
-            transition: background 0.15s, opacity 0.15s;
+            padding: 6px 14px; border: none; border-radius: 6px;
+            cursor: pointer; font-size: 12px; font-weight: 500;
+            transition: background 0.15s, opacity 0.15s, transform 0.1s;
         }
-        .btn:active { opacity: 0.8; }
+        .btn:active { opacity: 0.8; transform: scale(0.97); }
         .btn-start { background: var(--accent-teal); color: #fff; }
         .btn-start:hover { background: #008f6b; }
         .btn-stop { background: var(--danger); color: #fff; }
-        .btn-stop:hover { background: #dc2626; }
+        .btn-stop:hover { background: #c82333; }
         .btn-primary { background: var(--accent); color: #fff; }
         .btn-primary:hover { background: #0055aa; }
         .btn-secondary { background: var(--bg-hover); color: var(--text-primary); border: 1px solid var(--border); }
         .btn-secondary:hover { background: #dce4ef; }
         .btn-danger { background: var(--danger); color: #fff; }
-        .btn-danger:hover { background: #dc2626; }
+        .btn-danger:hover { background: #c82333; }
 
         /* Log panel */
         .log-panel {
-            background: #1e2a3a; border: 1px solid var(--border); border-radius: 4px;
-            padding: 8px; font-family: 'Monaco', 'Menlo', monospace;
-            font-size: 11px; max-height: 250px; overflow-y: auto; line-height: 1.5;
+            background: #1a2332; border: 1px solid #2a3a4e; border-radius: 8px;
+            padding: 12px; font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 11px; max-height: 280px; overflow-y: auto; line-height: 1.6;
         }
-        .log-entry { color: #b0bec5; white-space: pre-wrap; word-break: break-all; }
+        .log-entry { color: #b0bec5; white-space: pre-wrap; word-break: break-all; padding: 1px 0; }
         .log-entry.error { color: #ff6b6b; }
 
         /* Modal */
@@ -233,9 +249,14 @@ DASHBOARD_HTML = r"""
         }
         .modal-overlay.show { display: flex; }
         .modal {
-            background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
             padding: 24px; width: 400px; max-width: 90vw;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+            animation: modalIn 0.2s ease-out;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
         }
         .modal h3 { margin-bottom: 16px; color: var(--accent); }
         .modal-field { margin-bottom: 12px; }
@@ -410,7 +431,7 @@ DASHBOARD_HTML = r"""
         }
         .security-category-header:hover { background: var(--bg-hover); }
         .security-category-title {
-            font-size: 12px; font-weight: 600; color: var(--text-primary);
+            font-size: 13px; font-weight: 600; color: var(--text-primary);
             display: flex; align-items: center; gap: 8px;
         }
         .security-category-badge {
@@ -473,7 +494,7 @@ DASHBOARD_HTML = r"""
         .security-test-desc { font-size: 10px; color: var(--text-secondary); margin-top: 1px; }
         .security-test-feature { font-size: 10px; color: var(--accent); }
         .sec-verdict {
-            font-size: 10px; font-weight: 600; padding: 2px 8px;
+            font-size: 11px; font-weight: 600; padding: 3px 10px;
             border-radius: 10px; text-align: center; display: inline-block;
         }
         .sec-verdict.pass { background: #dcfce7; color: #166534; }
@@ -481,9 +502,9 @@ DASHBOARD_HTML = r"""
         .sec-verdict.error { background: #fef3c7; color: #92400e; }
         .sec-verdict.pending { background: var(--bg-hover); color: var(--text-secondary); }
         .security-summary-bar {
-            display: flex; gap: 12px; align-items: center; padding: 8px 10px;
-            margin-bottom: 10px; background: var(--bg-sub);
-            border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
+            display: flex; gap: 14px; align-items: center; padding: 10px 14px;
+            margin-bottom: 12px; background: var(--bg-sub);
+            border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
         }
         .security-summary-item { display: flex; align-items: center; gap: 4px; font-weight: 600; }
         .security-summary-item .dot {
@@ -550,8 +571,14 @@ DASHBOARD_HTML = r"""
 <body>
 
 <div class="header">
-    <h1>Vortex — Control Panel</h1>
-    <div class="status">Auto-refresh: 2s | <span id="last-update">--</span></div>
+    <div class="header-brand">
+        <div class="header-logo">V</div>
+        <div class="header-text">
+            <h1>Vortex</h1>
+            <div class="subtitle">Control Panel</div>
+        </div>
+    </div>
+    <div class="status" style="color:rgba(255,255,255,0.5)">Auto-refresh: 2s | <span id="last-update">--</span></div>
 </div>
 
 <!-- Tab Bar -->
@@ -703,7 +730,7 @@ const PROTOCOLS = {
         { key: 'burst_count', label: 'Burst Size', type: 'number', default: 5 },
         { key: 'burst_pause', label: 'Burst Pause (s)', type: 'number', default: 2, step: 0.5 },
         { key: 'flows', label: 'Flows', type: 'number', default: 1 },
-        { key: 'duration', label: 'Duration (s)', type: 'number', default: 900 },
+        { key: 'duration', label: 'Duration (s, 0=∞)', type: 'number', default: 0 },
     ]},
     iperf: { name: 'iperf3', fields: [
         { key: 'host', label: 'Host', type: 'text', default: 'server' },
@@ -714,7 +741,7 @@ const PROTOCOLS = {
         { key: 'reverse', label: 'Reverse (download)', type: 'checkbox', default: false },
         { key: 'dscp', label: 'DSCP', type: 'select', options: DSCP_OPTIONS, default: 'BE' },
         { key: 'flows', label: 'Flows', type: 'number', default: 1 },
-        { key: 'duration', label: 'Duration (s)', type: 'number', default: 900 },
+        { key: 'duration', label: 'Duration (s, 0=∞)', type: 'number', default: 0 },
     ]},
     multicast: { name: 'Multicast', fields: [
         { key: 'host', label: 'Server Host', type: 'text', default: 'server' },
@@ -725,7 +752,7 @@ const PROTOCOLS = {
         { key: 'target_pps', label: 'Target PPS', type: 'number', default: 100, step: 10 },
         { key: 'dscp', label: 'DSCP', type: 'select', options: DSCP_OPTIONS, default: 'AF41' },
         { key: 'flows', label: 'Flows', type: 'number', default: 1 },
-        { key: 'duration', label: 'Duration (s)', type: 'number', default: 900 },
+        { key: 'duration', label: 'Duration (s, 0=∞)', type: 'number', default: 0 },
     ]},
     http_plain: { name: 'HTTP (Plain)', fields: [
         { key: 'highcps_mode', label: 'High-CPS Mode', type: 'checkbox', default: true },
@@ -749,7 +776,7 @@ const PROTOCOLS = {
         { key: 'burst_count', label: 'Burst Size', type: 'number', default: 5 },
         { key: 'burst_pause', label: 'Burst Pause (s)', type: 'number', default: 2, step: 0.5 },
         { key: 'flows', label: 'Flows', type: 'number', default: 1 },
-        { key: 'duration', label: 'Duration (s)', type: 'number', default: 900 },
+        { key: 'duration', label: 'Duration (s, 0=∞)', type: 'number', default: 0 },
     ]},
     dns: { name: 'DNS', fields: [
         { key: 'host', label: 'Host', type: 'text', default: 'server' },
@@ -763,7 +790,7 @@ const PROTOCOLS = {
         { key: 'burst_count', label: 'Burst Size', type: 'number', default: 5 },
         { key: 'burst_pause', label: 'Burst Pause (s)', type: 'number', default: 2, step: 0.5 },
         { key: 'flows', label: 'Flows', type: 'number', default: 1 },
-        { key: 'duration', label: 'Duration (s)', type: 'number', default: 900 },
+        { key: 'duration', label: 'Duration (s, 0=∞)', type: 'number', default: 0 },
     ]},
     rtp: { name: 'RTP Audio/Video', fields: [
         { key: 'host', label: 'Server Host', type: 'text', default: 'server' },
@@ -777,7 +804,7 @@ const PROTOCOLS = {
         { key: 'dscp_video', label: 'DSCP Video', type: 'select', options: DSCP_OPTIONS, default: 'AF41' },
         { key: 'dscp_audio', label: 'DSCP Audio', type: 'select', options: DSCP_OPTIONS, default: 'EF' },
         { key: 'flows', label: 'Flows', type: 'number', default: 1 },
-        { key: 'duration', label: 'Duration (s)', type: 'number', default: 900 },
+        { key: 'duration', label: 'Duration (s, 0=∞)', type: 'number', default: 0 },
     ]},
     ftp: { name: 'FTP', fields: [
         { key: 'host', label: 'Host', type: 'text', default: 'server' },
@@ -793,7 +820,7 @@ const PROTOCOLS = {
         { key: 'burst_count', label: 'Burst Size', type: 'number', default: 5 },
         { key: 'burst_pause', label: 'Burst Pause (s)', type: 'number', default: 2, step: 0.5 },
         { key: 'flows', label: 'Flows', type: 'number', default: 1 },
-        { key: 'duration', label: 'Duration (s)', type: 'number', default: 900 },
+        { key: 'duration', label: 'Duration (s, 0=∞)', type: 'number', default: 0 },
     ]},
     ssh: { name: 'SSH', fields: [
         { key: 'host', label: 'Host', type: 'text', default: 'server' },
@@ -809,7 +836,7 @@ const PROTOCOLS = {
         { key: 'burst_count', label: 'Burst Size', type: 'number', default: 5 },
         { key: 'burst_pause', label: 'Burst Pause (s)', type: 'number', default: 2, step: 0.5 },
         { key: 'flows', label: 'Flows', type: 'number', default: 1 },
-        { key: 'duration', label: 'Duration (s)', type: 'number', default: 900 },
+        { key: 'duration', label: 'Duration (s, 0=∞)', type: 'number', default: 0 },
     ]},
     ext_https: { name: 'External HTTPS', fields: [
         { key: 'urls', label: 'Target URLs (one per line)', type: 'textarea', default: 'https://www.google.com' },
@@ -825,7 +852,7 @@ const PROTOCOLS = {
         { key: 'burst_count', label: 'Burst Size', type: 'number', default: 5 },
         { key: 'burst_pause', label: 'Burst Pause (s)', type: 'number', default: 2, step: 0.5 },
         { key: 'flows', label: 'Flows', type: 'number', default: 1 },
-        { key: 'duration', label: 'Duration (s)', type: 'number', default: 900 },
+        { key: 'duration', label: 'Duration (s, 0=∞)', type: 'number', default: 0 },
     ]},
 };
 
@@ -893,15 +920,24 @@ function fmtBytes(b) {
     return (b / 1073741824).toFixed(2) + ' GB';
 }
 function fmtTime(s) {
-    if (s < 0) return '--';
-    const m = Math.floor(s / 60); const sec = s % 60;
+    if (s == null || isNaN(s) || s < 0) return '--';
+    s = Math.round(s);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (h > 0) return h + 'h ' + m + 'm';
     return m > 0 ? m + 'm ' + sec + 's' : sec + 's';
 }
 async function apiPost(url, body) {
-    const r = await fetch(url, {
-        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
-    });
-    return r.json();
+    try {
+        const r = await fetch(url, {
+            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+        });
+        return await r.json();
+    } catch(e) {
+        console.error('API call failed:', url, e);
+        return { status: 'error', error: e.message };
+    }
 }
 
 function addClientLog(name, msg) {
@@ -1128,8 +1164,8 @@ async function renderClientTab(name) {
         '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
         '<label style="font-size:11px;color:var(--text-secondary)">Profile</label>' +
         '<select id="c-' + name + '-rw-profile" style="flex:1;min-width:180px;padding:5px 8px;font-size:12px;background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border);border-radius:4px" onchange="clientUpdateRwDesc(\'' + name + '\')"></select>' +
-        '<label style="font-size:11px;color:var(--text-secondary)">Duration (s)</label>' +
-        '<input type="number" id="c-' + name + '-rw-duration" value="900" min="30" step="30" style="width:80px;padding:5px 8px;font-size:12px;background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border);border-radius:4px">' +
+        '<label style="font-size:11px;color:var(--text-secondary)">Duration (s, 0=\u221E)</label>' +
+        '<input type="number" id="c-' + name + '-rw-duration" value="0" min="0" step="30" style="width:80px;padding:5px 8px;font-size:12px;background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border);border-radius:4px">' +
         '<label style="font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="c-' + name + '-rw-loop" style="cursor:pointer"> Loop</label></div>' +
         '<div id="c-' + name + '-rw-desc" style="margin-top:6px;font-size:11px;color:var(--text-secondary)"></div>' +
         '<div id="c-' + name + '-rw-protos" style="margin-top:4px;font-size:11px;display:flex;gap:4px;flex-wrap:wrap"></div></div>' +
@@ -1284,12 +1320,13 @@ function clientUpdateRwDesc(clientName) {
 async function clientStartRealWorld(clientName) {
     var loopEl = document.getElementById('c-' + clientName + '-rw-loop');
     var loop = loopEl ? loopEl.checked : false;
-    var totalDuration = parseInt((document.getElementById('c-' + clientName + '-rw-duration') || {}).value || 900);
+    var rawVal = (document.getElementById('c-' + clientName + '-rw-duration') || {}).value;
+    var totalDuration = (rawVal !== '' && rawVal !== null && rawVal !== undefined) ? parseInt(rawVal) : 900;
 
     if (loop) {
         var profiles = _clientRwProfiles[clientName] || {};
         var profileCount = Object.keys(profiles).length || 3;
-        var perProfile = Math.max(60, Math.floor(totalDuration / profileCount));
+        var perProfile = totalDuration === 0 ? 0 : Math.max(60, Math.floor(totalDuration / profileCount));
         var res = await apiPost('/api/client/' + clientName + '/realworld/loop/start', { duration: perProfile });
         addClientLog(clientName, '[REALWORLD] ' + (res.message || res.error || 'sent'));
     } else {
@@ -1749,11 +1786,26 @@ var clientTopoActiveEdgeIds = {};
 var TOPO_COLORS = ['#2563eb','#059669','#d97706','#7c3aed','#0891b2','#dc2626','#0d9488','#ea580c','#4f46e5','#16a34a'];
 
 var TOPO_ICONS = {
-    client: function(fill, stroke) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><filter id="s"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.2"/></filter><linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient></defs><rect x="10" y="14" width="44" height="30" rx="3" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2" filter="url(#s)"/><rect x="15" y="18" width="34" height="22" rx="2" fill="url(#scr)"/><circle cx="32" cy="29" r="6" fill="' + stroke + '" opacity="0.15"/><path d="M22 48h20M32 44v4" stroke="' + stroke + '" stroke-width="2" stroke-linecap="round"/><rect x="20" y="48" width="24" height="3" rx="1.5" fill="' + stroke + '" opacity="0.4"/><circle cx="48" cy="18" r="3" fill="#22c55e" opacity="0.9"/></svg>'); },
-    server: function(fill, stroke) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><filter id="s"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.2"/></filter></defs><rect x="12" y="6" width="40" height="52" rx="4" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2" filter="url(#s)"/><rect x="17" y="12" width="30" height="10" rx="2" fill="#fff" opacity="0.5"/><rect x="20" y="15" width="14" height="2" rx="1" fill="' + stroke + '" opacity="0.3"/><rect x="20" y="18" width="8" height="2" rx="1" fill="' + stroke + '" opacity="0.2"/><circle cx="40" cy="17" r="2.5" fill="#22c55e"/><rect x="17" y="26" width="30" height="10" rx="2" fill="#fff" opacity="0.5"/><rect x="20" y="29" width="14" height="2" rx="1" fill="' + stroke + '" opacity="0.3"/><rect x="20" y="32" width="8" height="2" rx="1" fill="' + stroke + '" opacity="0.2"/><circle cx="40" cy="31" r="2.5" fill="#2563eb"/><rect x="17" y="40" width="30" height="10" rx="2" fill="#fff" opacity="0.5"/><rect x="20" y="43" width="14" height="2" rx="1" fill="' + stroke + '" opacity="0.3"/><rect x="20" y="46" width="8" height="2" rx="1" fill="' + stroke + '" opacity="0.2"/><circle cx="40" cy="45" r="2.5" fill="#d97706"/></svg>'); },
-    router: function(fill, stroke) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><defs><filter id="s"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.2"/></filter></defs><circle cx="28" cy="28" r="22" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5" filter="url(#s)"/><circle cx="28" cy="28" r="6" fill="' + stroke + '" opacity="0.8"/><path d="M28 10v10M28 36v10M10 28h10M36 28h10" stroke="' + stroke + '" stroke-width="2" stroke-linecap="round"/><path d="M16 16l7 7M33 33l7 7M40 16l-7 7M23 33l-7 7" stroke="' + stroke + '" stroke-width="1.5" stroke-linecap="round" opacity="0.4"/><polygon points="28,8 26,13 30,13" fill="' + stroke + '" opacity="0.7"/><polygon points="28,48 26,43 30,43" fill="' + stroke + '" opacity="0.7"/><polygon points="8,28 13,26 13,30" fill="' + stroke + '" opacity="0.7"/><polygon points="48,28 43,26 43,30" fill="' + stroke + '" opacity="0.7"/></svg>'); },
-    hop: function(fill, stroke, num) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + fill + '"/><stop offset="100%" stop-color="#dbeafe"/></linearGradient></defs><circle cx="18" cy="18" r="13" fill="url(#hg)" stroke="' + stroke + '" stroke-width="2"/><text x="18" y="22" text-anchor="middle" fill="' + stroke + '" font-size="12" font-weight="700" font-family="-apple-system,sans-serif">' + num + '</text></svg>'); },
-    timeout: function(num) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="13" fill="#fef2f2" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3"/><line x1="13" y1="13" x2="23" y2="23" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/><line x1="23" y1="13" x2="13" y2="23" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/></svg>'); }
+    client: function(fill, stroke) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="' + fill + '" stroke="' + stroke + '" stroke-width="4"/><circle cx="32" cy="24" r="7" fill="' + stroke + '" opacity="0.75"/><path d="M19 46c0-7 5.8-13 13-13s13 6 13 13" fill="' + stroke + '" opacity="0.55"/></svg>'); },
+    router: function(fill, stroke) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="' + fill + '" stroke="' + stroke + '" stroke-width="4"/><circle cx="32" cy="32" r="5" fill="' + stroke + '" opacity="0.8"/><path d="M32 15v10M32 39v10M15 32h10M39 32h10" stroke="' + stroke + '" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/><polygon points="32,13 30,18 34,18" fill="' + stroke + '" opacity="0.6"/><polygon points="32,51 30,46 34,46" fill="' + stroke + '" opacity="0.6"/><polygon points="13,32 18,30 18,34" fill="' + stroke + '" opacity="0.6"/><polygon points="51,32 46,30 46,34" fill="' + stroke + '" opacity="0.6"/></svg>'); },
+    hop: function(fill, stroke, num) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="' + fill + '" stroke="' + stroke + '" stroke-width="4"/><text x="32" y="38" text-anchor="middle" fill="' + stroke + '" font-size="18" font-weight="700" font-family="-apple-system,sans-serif">' + num + '</text></svg>'); },
+    timeout: function(num) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#fef2f2" stroke="#ef4444" stroke-width="4" stroke-dasharray="6 4"/><line x1="23" y1="23" x2="41" y2="41" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/><line x1="41" y1="23" x2="23" y2="41" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/></svg>'); },
+    internet: function(fill, stroke) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="' + fill + '" stroke="' + stroke + '" stroke-width="4"/><path d="M20 36c-2 0-4-2-4-4s2-4 4-4c0-4 4-7 8-7s7 2 8 6c3 0 5 2 5 4s-2 5-5 5z" fill="' + stroke + '" opacity="0.5" transform="translate(4,-4)"/><circle cx="32" cy="38" r="5" fill="none" stroke="' + stroke + '" stroke-width="1.2" opacity="0.35"/><ellipse cx="32" cy="38" rx="2" ry="5" fill="none" stroke="' + stroke + '" stroke-width="0.8" opacity="0.25"/></svg>'); },
+    datacenter: function(fill, stroke) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="' + fill + '" stroke="' + stroke + '" stroke-width="4"/><rect x="21" y="16" width="22" height="32" rx="3" fill="' + stroke + '" opacity="0.15"/><rect x="24" y="20" width="16" height="6" rx="1.5" fill="' + stroke + '" opacity="0.45"/><circle cx="37" cy="23" r="1.5" fill="#22c55e"/><rect x="24" y="29" width="16" height="6" rx="1.5" fill="' + stroke + '" opacity="0.45"/><circle cx="37" cy="32" r="1.5" fill="#3b82f6"/><rect x="24" y="38" width="16" height="6" rx="1.5" fill="' + stroke + '" opacity="0.45"/><circle cx="37" cy="41" r="1.5" fill="#f59e0b"/></svg>'); }
+};
+
+function classifyDest(pathKey, dest, serverHost) {
+    if (pathKey === 'ext_https' || pathKey.indexOf('ext_https_') === 0) return 'internet';
+    if (pathKey === 'dns') return 'internet';
+    if (['8.8.8.8','8.8.4.4','1.1.1.1','1.0.0.1','9.9.9.9'].indexOf(dest) !== -1) return 'internet';
+    if (dest && /\\.(com|org|net|io|dev|cloud|edu|gov)$/i.test(dest)) return 'internet';
+    if (dest === serverHost) return 'server';
+    return 'server';
+}
+
+var DEST_STYLES = {
+    internet: { fill: '#f0fdfa', stroke: '#0891b2', icon: 'internet', typeLabel: 'Internet' },
+    server:   { fill: '#eff6ff', stroke: '#2563eb', icon: 'datacenter', typeLabel: 'App Server' }
 };
 
 async function clientRefreshTopology(clientName) {
@@ -1802,42 +1854,88 @@ function clientRenderTopology(clientName, data) {
     var hasTraffic = runningPaths.length > 0;
     clientTopoHasTraffic[clientName] = hasTraffic;
 
+    // Group paths by hop signature + destination for merging
     var hopSigMap = {};
     pathKeys.forEach(function(k) {
         var p = pathsObj[k];
-        var sig = (p.hops || []).map(function(h) { return h.ip; }).join(',');
+        var dest = p.dest || data.server_host || 'server';
+        var sig = (p.hops || []).map(function(h) { return h.ip; }).join(',') + '->' + dest;
         if (!hopSigMap[sig]) hopSigMap[sig] = [];
         hopSigMap[sig].push(k);
     });
 
-    // CLIENT node
-    nodes.add({ id: 'client', label: 'Client\\n' + data.client_ip, shape: 'image', size: 36,
-        image: TOPO_ICONS.client('#ecfdf5', '#059669'),
-        font: { size: 11, face: '-apple-system, sans-serif', color: '#1e2a3a', vadjust: 10, multi: true },
-        level: 0, shadow: { enabled: true, color: 'rgba(5,150,105,0.15)', size: 12 },
-        title: _topoTip(['<div class="topo-tip-header">Client</div>',
-            '<span class="topo-tip-row"><span class="topo-tip-label">IP Address</span><strong>' + data.client_ip + '</strong></span>',
-            '<span class="topo-tip-row"><span class="topo-tip-label">Active Flows</span><strong>' + runningPaths.length + '</strong></span>'], '#059669') });
-
-    // SERVER node
     var maxHops = 1;
     pathKeys.forEach(function(k) { var h = (pathsObj[k].hops || []).length; if (h > maxHops) maxHops = h; });
-    nodes.add({ id: 'server', label: 'Server\\n' + data.server_host, shape: 'image', size: 36,
-        image: TOPO_ICONS.server('#eff6ff', '#2563eb'),
-        font: { size: 11, face: '-apple-system, sans-serif', color: '#1e2a3a', vadjust: 10, multi: true },
-        level: maxHops + 1, shadow: { enabled: true, color: 'rgba(37,99,235,0.15)', size: 12 },
-        title: _topoTip(['<div class="topo-tip-header">Server</div>',
-            '<span class="topo-tip-row"><span class="topo-tip-label">IP Address</span><strong>' + data.server_host + '</strong></span>'], '#2563eb') });
+
+    // Build unique destination nodes grouped by dest host
+    var destMap = {};
+    pathKeys.forEach(function(k) {
+        var p = pathsObj[k];
+        var dest = p.dest || data.server_host || 'server';
+        if (!destMap[dest]) {
+            destMap[dest] = { type: classifyDest(k, dest, data.server_host), protocols: [] };
+        }
+        destMap[dest].protocols.push({ key: k, label: p.label, port: p.port, running: p.running, stats: p.stats || {} });
+    });
+
+    var destNodeIds = {};
+    var destKeys = Object.keys(destMap);
+    destKeys.forEach(function(dest) {
+        var info = destMap[dest];
+        var nodeId = 'dest_' + dest.replace(/[^a-zA-Z0-9]/g, '_');
+        destNodeIds[dest] = nodeId;
+        var style = DEST_STYLES[info.type];
+        var iconFn = TOPO_ICONS[style.icon] || TOPO_ICONS.datacenter;
+        var protoNames = info.protocols.map(function(p) { return p.label; }).join(', ');
+        var isAnyRunning = info.protocols.some(function(p) { return p.running; });
+        var displayName = dest.length > 20 ? dest.substring(0, 18) + '\u2026' : dest;
+
+        var tipLines = [
+            '<div class="topo-tip-header">' + style.typeLabel + '</div>',
+            '<span class="topo-tip-row"><span class="topo-tip-label">Host</span><strong>' + dest + '</strong></span>',
+            '<span class="topo-tip-row"><span class="topo-tip-label">Protocols</span>' + protoNames + '</span>'
+        ];
+        info.protocols.forEach(function(p) {
+            var s = p.stats;
+            var metrics = [];
+            if (s.bytes_recv) metrics.push(fmtBytes(s.bytes_recv) + ' recv');
+            else if (s.bytes_sent) metrics.push(fmtBytes(s.bytes_sent) + ' sent');
+            if (s.requests) metrics.push(s.requests + ' reqs');
+            if (metrics.length) {
+                tipLines.push('<span class="topo-tip-row"><span class="topo-tip-label">' + p.label + '</span>' + metrics.join(' \u00b7 ') + '</span>');
+            }
+        });
+
+        nodes.add({ id: nodeId, label: style.typeLabel + '\\n' + displayName, shape: 'image', size: 40,
+            image: iconFn(style.fill, style.stroke),
+            font: { size: 11, face: '-apple-system, sans-serif', color: '#1e2a3a', vadjust: 14, multi: true },
+            level: maxHops + 1,
+            shadow: { enabled: true, color: style.stroke + '25', size: 12 },
+            title: _topoTip(tipLines, style.stroke) });
+    });
+
+    // CLIENT node
+    nodes.add({ id: 'client', label: 'Branch Office\\n' + data.client_ip, shape: 'image', size: 40,
+        image: TOPO_ICONS.client('#ecfdf5', '#0d9488'),
+        font: { size: 11, face: '-apple-system, sans-serif', color: '#1e2a3a', vadjust: 14, multi: true },
+        level: 0, shadow: { enabled: true, color: 'rgba(13,148,136,0.15)', size: 12 },
+        title: _topoTip(['<div class="topo-tip-header">Branch Office</div>',
+            '<span class="topo-tip-row"><span class="topo-tip-label">IP Address</span><strong>' + data.client_ip + '</strong></span>',
+            '<span class="topo-tip-row"><span class="topo-tip-label">Active Flows</span><strong>' + runningPaths.length + '</strong></span>',
+            '<span class="topo-tip-row"><span class="topo-tip-label">Destinations</span><strong>' + destKeys.length + '</strong></span>'], '#059669') });
 
     var renderedSigs = {};
     var pathIndex = 0;
-    var addedNodes = { client: true, server: true };
+    var addedNodes = { client: true };
+    destKeys.forEach(function(d) { addedNodes[destNodeIds[d]] = true; });
     var legendItems = [];
 
     pathKeys.forEach(function(pathKey) {
         var path = pathsObj[pathKey];
         var hops = path.hops || [];
-        var sig = hops.map(function(h) { return h.ip; }).join(',');
+        var pathDest = path.dest || data.server_host || 'server';
+        var destNodeId = destNodeIds[pathDest] || 'dest_unknown';
+        var sig = hops.map(function(h) { return h.ip; }).join(',') + '->' + pathDest;
 
         if (renderedSigs[sig]) return;
         renderedSigs[sig] = true;
@@ -1852,7 +1950,7 @@ function clientRenderTopology(clientName, data) {
 
         legendItems.push({ labels: labels, color: color, running: isRunning, defaultOnly: isDefaultOnly });
 
-        var edgeWidth = isRunning ? 3.5 : 1.5;
+        var edgeWidth = isRunning ? 3 : 1.5;
 
         var nodeChain = ['client'];
         for (var i = 0; i < hops.length; i++) {
@@ -1860,7 +1958,7 @@ function clientRenderTopology(clientName, data) {
             var isLast = i === hops.length - 1;
             var isTimeout = h.ip === '*';
 
-            if (isLast && !isTimeout && (h.ip === data.server_host || h.ip === data.client_ip)) continue;
+            if (isLast && !isTimeout && (h.ip === pathDest || h.ip === data.server_host || h.ip === data.client_ip)) continue;
 
             var sharedId = 'hop_shared_' + h.hop + '_' + h.ip;
             if (addedNodes[sharedId]) { nodeChain.push(sharedId); continue; }
@@ -1871,13 +1969,13 @@ function clientRenderTopology(clientName, data) {
             var tipColor = color;
             if (isTimeout) {
                 nodeImage = TOPO_ICONS.timeout(h.hop);
-                nodeSize = 18; nodeLabel = ''; tipColor = '#ef4444';
+                nodeSize = 22; nodeLabel = ''; tipColor = '#ef4444';
                 tipLines = ['<div class="topo-tip-header" style="color:#ef4444">Hop ' + h.hop + ' \u2014 Timeout</div>', '<span style="color:#ef4444">Request timed out</span>'];
             } else if (router) {
                 var modeColorMap = { healthy: { fill: '#ecfdf5', stroke: '#059669' }, impaired: { fill: '#fffbeb', stroke: '#d97706' }, link_down: { fill: '#fef2f2', stroke: '#dc2626' } };
                 var mc = modeColorMap[router.current_mode] || { fill: '#eff6ff', stroke: color };
                 nodeImage = TOPO_ICONS.router(mc.fill, mc.stroke);
-                nodeLabel = router.name + '\\n' + h.ip; nodeSize = 30; tipColor = mc.stroke;
+                nodeLabel = router.name + '\\n' + h.ip; nodeSize = 34; tipColor = mc.stroke;
                 var mode = router.current_mode ? router.current_mode.replace('_', ' ') : 'unknown';
                 var modeTextColors = { healthy: '#059669', impaired: '#d97706', link_down: '#dc2626' };
                 var modeClr = modeTextColors[router.current_mode] || '#6b7a8d';
@@ -1896,7 +1994,7 @@ function clientRenderTopology(clientName, data) {
                 }
             } else {
                 nodeImage = TOPO_ICONS.hop('#eff6ff', color, h.hop);
-                nodeSize = 20; nodeLabel = h.ip;
+                nodeSize = 24; nodeLabel = h.ip;
                 tipLines = ['<div class="topo-tip-header">Hop ' + h.hop + '</div>',
                     '<span class="topo-tip-row"><span class="topo-tip-label">IP</span><strong>' + h.ip + '</strong></span>'];
                 if (h.rtt && h.rtt !== '--') tipLines.push(_latencyHtml(h.rtt));
@@ -1911,7 +2009,7 @@ function clientRenderTopology(clientName, data) {
             addedNodes[sharedId] = true;
             nodeChain.push(sharedId);
         }
-        nodeChain.push('server');
+        nodeChain.push(destNodeId);
 
         var curveDir = pathIndex % 2 === 0 ? 'curvedCW' : 'curvedCCW';
         var roundness = pathIndex > 1 ? 0.1 + (pathIndex * 0.08) : 0;
@@ -1922,21 +2020,21 @@ function clientRenderTopology(clientName, data) {
                 edgeLabel = hops[j].rtt + ' ms';
             }
             edges.add({ id: edgeId, from: nodeChain[j], to: nodeChain[j + 1],
-                arrows: { to: { enabled: true, scaleFactor: 0.5, type: 'vee' } },
-                color: { color: isRunning ? color : '#cbd5e1', highlight: color, hover: color },
+                arrows: { to: { enabled: true, scaleFactor: 0.3, type: 'arrow' } },
+                color: { color: isRunning ? '#0d9488' : '#cbd5e1', highlight: color, hover: color },
                 width: edgeWidth,
                 label: edgeLabel,
-                font: { size: 8, color: color, strokeWidth: 3, strokeColor: '#ffffff', align: 'top' },
-                dashes: isRunning ? [10, 5] : false,
+                font: { size: 8, color: '#475569', strokeWidth: 3, strokeColor: '#ffffff', align: 'top' },
+                dashes: false,
                 smooth: roundness > 0 ? { type: curveDir, roundness: roundness } : { type: 'cubicBezier' },
                 hoverWidth: 1.5, selectionWidth: 2,
-                shadow: isRunning ? { enabled: true, color: color + '20', size: 4 } : false });
+                shadow: isRunning ? { enabled: true, color: '#0d948820', size: 4 } : false });
             if (isRunning) clientTopoActiveEdgeIds[clientName].push({ id: edgeId, color: color });
         }
     });
 
     if (pathKeys.length === 0) {
-        container.innerHTML = '<div class="topo-empty"><svg width="120" height="50" viewBox="0 0 120 50"><circle cx="15" cy="25" r="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/><circle cx="60" cy="25" r="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/><circle cx="105" cy="25" r="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/><line x1="23" y1="25" x2="54" y2="25" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/><line x1="66" y1="25" x2="97" y2="25" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/></svg><span>Start a protocol to see network topology</span></div>';
+        container.innerHTML = '<div class="topo-empty"><svg width="160" height="70" viewBox="0 0 160 70"><circle cx="18" cy="35" r="12" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-dasharray="4 3" opacity="0.4"/><circle cx="75" cy="35" r="8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 3" opacity="0.35"/><circle cx="130" cy="22" r="10" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="4 3" opacity="0.4"/><circle cx="130" cy="52" r="10" fill="none" stroke="#0891b2" stroke-width="2.5" stroke-dasharray="4 3" opacity="0.4"/><line x1="30" y1="35" x2="67" y2="35" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/><line x1="83" y1="32" x2="120" y2="24" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 3"/><line x1="83" y1="38" x2="120" y2="50" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 3"/></svg><span>Start a protocol to see network topology</span></div>';
         if (clientTopoNetworks[clientName]) { clientTopoNetworks[clientName].destroy(); clientTopoNetworks[clientName] = null; }
         var _legendEl = document.getElementById('c-' + clientName + '-topo-legend');
         if (_legendEl) _legendEl.innerHTML = '';
@@ -1946,7 +2044,7 @@ function clientRenderTopology(clientName, data) {
     }
 
     var options = {
-        layout: { hierarchical: { direction: 'LR', sortMethod: 'directed', levelSeparation: 160, nodeSpacing: 60 } },
+        layout: { hierarchical: { direction: 'LR', sortMethod: 'directed', levelSeparation: 220, nodeSpacing: 100 } },
         physics: false,
         interaction: { hover: true, tooltipDelay: 80, dragNodes: true, zoomView: true, dragView: true }
     };
@@ -2015,7 +2113,7 @@ function clientRenderTopology(clientName, data) {
             var st = (clientTopoAnimState[clientName] + 1) % 8;
             clientTopoAnimState[clientName] = st;
             var dp = [[12,4],[10,5],[8,6],[6,7],[5,8],[6,7],[8,6],[10,5]];
-            var wp = [3.5, 3.8, 4, 4.2, 4, 3.8, 3.5, 3.2];
+            var wp = [3, 3.1, 3.2, 3.5, 3.2, 3.1, 3, 2.8];
             var op = [1, 0.95, 0.9, 0.85, 0.9, 0.95, 1, 1];
             activeEdges.forEach(function(e) {
                 var r = parseInt(e.color.slice(1,3),16);
@@ -2071,7 +2169,7 @@ async function pollClientStatus(clientName) {
                 card.classList.add('running'); badge.classList.add('running');
                 badge.textContent = agg.flows > 1 ? agg.flows + ' Flows' : 'Running';
                 timer.style.display = '';
-                timer.textContent = agg.remaining >= 0 ? fmtTime(agg.remaining) : fmtTime(agg.elapsed);
+                timer.textContent = agg.remaining >= 0 ? fmtTime(agg.remaining) : '\u221E ' + fmtTime(agg.elapsed);
             } else {
                 card.classList.remove('running'); badge.classList.remove('running');
                 badge.textContent = 'Stopped'; timer.style.display = 'none';
